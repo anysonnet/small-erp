@@ -42,11 +42,11 @@ function movementForm(item, rooms, type = 'in') {
     { name: 'quantity', label: 'จำนวน', type: 'number', required: true, min: 0, help: ' ' },
     { name: 'room_id', label: 'เบิกไปใช้ที่ห้อง', type: 'select', placeholder: '— ไม่ระบุ —', options: rooms.map((r) => ({ value: r.id, label: r.name })), cls: 'only-out' },
     { name: 'notes', label: 'หมายเหตุ', full: true, placeholder: 'เช่น ซื้อจากร้าน..., ตรวจนับประจำเดือน' },
-    { name: 'as_expense', label: 'บันทึกเป็นรายจ่ายด้วย', type: 'checkbox', skip: true, cls: 'only-in', full: true },
-    { name: 'expense_amount', label: 'จำนวนเงินรายจ่าย (บาท)', type: 'number', min: 0, step: '0.01', skip: true, cls: 'only-in only-exp' },
+    { name: 'as_expense', label: 'บันทึกเป็นรายจ่ายด้วย', type: 'checkbox', skip: true, cls: 'only-in only-money', full: true },
+    { name: 'expense_amount', label: 'จำนวนเงินรายจ่าย (บาท)', type: 'number', min: 0, step: '0.01', skip: true, cls: 'only-in only-exp only-money' },
   ];
   formModal({
-    title: `${item.name}`, fields, values: { type, as_expense: true },
+    title: `${item.name}`, fields, values: { type, as_expense: !state.isHousekeeping },
     intro: html`<p class="muted">คงเหลือปัจจุบัน <b>${qty(item.current_stock)} ${item.unit || ''}</b></p>`,
     validate: (d) => {
       if (!(d.quantity >= 0)) return 'กรุณาใส่จำนวน';
@@ -62,6 +62,7 @@ function movementForm(item, rooms, type = 'in') {
         $$('.only-out', form).forEach((f) => { f.hidden = t !== 'out'; });
         $$('.only-in', form).forEach((f) => { f.hidden = t !== 'in'; });
         $$('.only-exp', form).forEach((f) => { f.hidden = t !== 'in' || !el.as_expense.checked; });
+        if (state.isHousekeeping) $$('.only-money', form).forEach((f) => { f.hidden = true; });
         const n = num(el.quantity.value);
         const after = t === 'in' ? num(item.current_stock) + n : t === 'out' ? num(item.current_stock) - n : n;
         help.textContent = el.quantity.value ? `คงเหลือหลังบันทึก: ${qty(after)} ${item.unit || ''}${after < 0 ? ' (ติดลบ!)' : ''}` : t === 'adjust' ? 'ใส่ยอดที่นับได้จริง' : '';
@@ -91,8 +92,11 @@ let search = '';
 
 export default {
   async render(el, { setActions }) {
-    setActions(html`<button class="btn btn-primary" id="add">${icon('plus')} เพิ่มสินค้า</button>`)
-      .querySelector('#add').addEventListener('click', () => itemForm());
+    const canManage = !state.isHousekeeping;
+    if (canManage) {
+      setActions(html`<button class="btn btn-primary" id="add">${icon('plus')} เพิ่มสินค้า</button>`)
+        .querySelector('#add').addEventListener('click', () => itemForm());
+    }
     const [items, rooms, txs] = await Promise.all([
       q(db.from('inventory_items').select('*').order('name')),
       q(db.from('rooms').select('id,name').order('name')),
@@ -138,8 +142,8 @@ export default {
               <button class="btn btn-sm btn-primary" data-move="in" data-id="${i.id}">รับเข้า</button>
               <button class="btn btn-sm" data-move="out" data-id="${i.id}">เบิก</button>
               <button class="icon-btn" data-move="adjust" data-id="${i.id}" title="ปรับยอด" aria-label="ปรับยอด">${icon('arrows')}</button>
-              <button class="icon-btn" data-edit="${i.id}" title="แก้ไข" aria-label="แก้ไข">${icon('edit')}</button>
-              <button class="icon-btn" data-del="${i.id}" title="ลบ" aria-label="ลบ">${icon('trash')}</button>
+              ${canManage ? html`<button class="icon-btn" data-edit="${i.id}" title="แก้ไข" aria-label="แก้ไข">${icon('edit')}</button>
+              <button class="icon-btn" data-del="${i.id}" title="ลบ" aria-label="ลบ">${icon('trash')}</button>` : ''}
             </td></tr>`) : emptyRow(6, tab === 'low' ? 'ไม่มีสินค้าใกล้หมด' : 'ยังไม่มีสินค้า')}</tbody></table></div></div>`}`);
 
       $$('[data-tab]', el).forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(); }));

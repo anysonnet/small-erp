@@ -157,6 +157,14 @@ function createMock({ users = [] } = {}) {
   function handleRest(method, table, params, body, headers) {
     if (!currentUser) return { status: 200, body: [] }; // RLS: anon sees nothing
     if (!db[table]) return err(404, '42P01', 'relation does not exist');
+    // RLS: the housekeeping role cannot reach customer/booking/money tables, and only reads rooms/items
+    const role = db.users.find((u) => u.id === currentUser.id)?.role;
+    if (role === 'housekeeping') {
+      const hidden = ['bookings', 'customers', 'expenses', 'invoice_items', 'invoices', 'sales'].includes(table);
+      const readOnly = ['rooms', 'inventory_items'].includes(table);
+      if (hidden && method === 'GET') return { status: 200, body: [] };
+      if (hidden || (readOnly && method !== 'GET' && method !== 'HEAD')) return err(403, '42501', 'new row violates row-level security policy');
+    }
     const select = params.get('select');
     const single = (headers.accept || '').includes('vnd.pgrst.object');
     const prefer = headers.prefer || '';

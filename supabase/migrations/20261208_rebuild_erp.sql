@@ -235,3 +235,33 @@ grant execute on function public.my_role() to authenticated;
 
 -- Keep invoice lines in the order they were entered
 alter table public.invoice_items add column if not exists position integer not null default 0;
+
+-- ---------------------------------------------------------------------------
+-- Role-based access: the housekeeping role sees rooms, housekeeping and stock
+-- only; customer, booking and money tables are for the other roles.
+-- ---------------------------------------------------------------------------
+create or replace function public.is_staff()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select role <> 'housekeeping' from public.users where id = (select auth.uid())), false)
+$$;
+revoke execute on function public.is_staff() from public, anon;
+grant execute on function public.is_staff() to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['bookings','customers','expenses','invoice_items','invoices','sales'] loop
+    execute format('drop policy if exists staff_all on public.%I', t);
+    execute format('create policy staff_all on public.%I for all to authenticated using ((select public.is_staff())) with check ((select public.is_staff()))', t);
+  end loop;
+  foreach t in array array['rooms','inventory_items'] loop
+    execute format('drop policy if exists staff_all on public.%I', t);
+    execute format('drop policy if exists all_read on public.%I', t);
+    execute format('drop policy if exists staff_write on public.%I', t);
+    execute format('create policy all_read on public.%I for select to authenticated using (true)', t);
+    execute format('create policy staff_write on public.%I for all to authenticated using ((select public.is_staff())) with check ((select public.is_staff()))', t);
+  end loop;
+end $$;
+
+-- stock movements by housekeeping staff must still update the item's stock
+alter function public.update_inventory_stock() security definer;

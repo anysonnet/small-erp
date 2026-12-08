@@ -13,35 +13,50 @@ import { incomePage, expensePage } from './pages/finance.js';
 import reports from './pages/reports.js';
 import settings from './pages/settings.js';
 
+// Which roles see which menu. The database enforces the same split for the
+// housekeeping role (see is_staff() in the migration).
+const ALL = ['admin', 'staff', 'accountant', 'housekeeping'];
 const ROUTES = [
-  { id: 'dashboard', label: 'ภาพรวม', icon: 'dashboard', page: dashboard },
-  { id: 'calendar', label: 'ปฏิทินห้องพัก', icon: 'calendar', page: calendar },
-  { id: 'bookings', label: 'การจอง', icon: 'booking', page: bookings },
-  { id: 'rooms', label: 'ห้องพัก', icon: 'bed', page: rooms },
-  { id: 'customers', label: 'ลูกค้า', icon: 'users', page: customers },
-  { id: 'housekeeping', label: 'แม่บ้าน', icon: 'sparkle', page: housekeeping },
+  { id: 'dashboard', label: 'ภาพรวม', icon: 'dashboard', page: dashboard, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'calendar', label: 'ปฏิทินห้องพัก', icon: 'calendar', page: calendar, roles: ['admin', 'staff'] },
+  { id: 'bookings', label: 'การจอง', icon: 'booking', page: bookings, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'rooms', label: 'ห้องพัก', icon: 'bed', page: rooms, roles: ['admin', 'staff'] },
+  { id: 'customers', label: 'ลูกค้า', icon: 'users', page: customers, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'housekeeping', label: 'แม่บ้าน', icon: 'sparkle', page: housekeeping, roles: ['admin', 'staff', 'housekeeping'] },
   { section: 'การเงินและคลัง' },
-  { id: 'invoices', label: 'ใบแจ้งหนี้', icon: 'invoice', page: invoices },
-  { id: 'income', label: 'รายรับ', icon: 'income', page: incomePage },
-  { id: 'expenses', label: 'รายจ่าย', icon: 'expense', page: expensePage },
-  { id: 'inventory', label: 'สต็อกสินค้า', icon: 'box', page: inventory },
-  { id: 'reports', label: 'รายงาน', icon: 'chart', page: reports },
+  { id: 'invoices', label: 'ใบแจ้งหนี้', icon: 'invoice', page: invoices, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'income', label: 'รายรับ', icon: 'income', page: incomePage, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'expenses', label: 'รายจ่าย', icon: 'expense', page: expensePage, roles: ['admin', 'staff', 'accountant'] },
+  { id: 'inventory', label: 'สต็อกสินค้า', icon: 'box', page: inventory, roles: ALL },
+  { id: 'reports', label: 'รายงาน', icon: 'chart', page: reports, roles: ['admin', 'accountant'] },
   { section: 'ระบบ' },
-  { id: 'settings', label: 'ตั้งค่า', icon: 'settings', page: settings },
+  { id: 'settings', label: 'ตั้งค่า', icon: 'settings', page: settings, roles: ALL },
 ];
+
+function allowedRoutes() {
+  const role = state.profile?.role || 'staff';
+  const out = [];
+  ROUTES.forEach((r) => {
+    if (r.section) out.push(r);
+    else if (r.roles.includes(role)) out.push(r);
+  });
+  // drop section headings with nothing under them
+  return out.filter((r, i) => !r.section || (out[i + 1] && !out[i + 1].section));
+}
 
 const content = $('#content');
 const pageTitle = $('#page-title');
 const pageActions = $('#page-actions');
 
 function currentRoute() {
-  const id = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'dashboard';
-  return ROUTES.find((r) => r.id === id) || ROUTES[0];
+  const routes = allowedRoutes().filter((r) => !r.section);
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0];
+  return routes.find((r) => r.id === id) || routes[0];
 }
 
 function renderNav() {
   const active = currentRoute().id;
-  render($('#nav'), ROUTES.map((r) => r.section
+  render($('#nav'), allowedRoutes().map((r) => r.section
     ? html`<div class="nav-section">${r.section}</div>`
     : html`<a href="#/${r.id}" class="nav-item ${r.id === active ? 'active' : ''}">${icon(r.icon)}<span>${r.label}</span></a>`));
 }
@@ -50,6 +65,8 @@ let renderSeq = 0;
 async function renderRoute() {
   if (!state.session) return;
   const route = currentRoute();
+  const wanted = location.hash.replace(/^#\/?/, '').split('?')[0];
+  if (wanted !== route.id) { history.replaceState(null, '', '#/' + route.id); }
   const seq = ++renderSeq;
   renderNav();
   closeSidebar();

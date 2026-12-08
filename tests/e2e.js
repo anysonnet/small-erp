@@ -310,10 +310,30 @@ const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' 
     await page.click('#logout-btn');
     await page.waitForSelector('#login-form:visible');
     await login(page, 'maid@hotel.test', 'pass1234');
+    // maid has the housekeeping role (set in step 22): sees only her menus
+    assert.match(await page.textContent('#page-title'), /แม่บ้าน/);
+    const navItems = await page.locator('#nav .nav-item').allTextContents();
+    assert.deepEqual(navItems.map((s) => s.trim()), ['แม่บ้าน', 'สต็อกสินค้า', 'ตั้งค่า']);
+    await page.evaluate(() => { location.hash = '#/income'; });
+    await page.waitForTimeout(500);
+    assert.match(await page.textContent('#page-title'), /แม่บ้าน/);
+    assert.equal(await page.evaluate(() => location.hash), '#/housekeeping');
+    await go(page, 'inventory');
+    assert.equal(await page.locator('#page-actions #add').count(), 0);
+    assert.equal(await page.locator('[data-edit]').count(), 0);
+    await page.click(`[data-move=out][data-id="${soap.id}"]`);
+    assert.equal(await page.locator(`${modal} [name=as_expense]`).isVisible(), false);
+    await page.click(`${modal} [name=type]`);
+    await fill(page, { type: 'in' });
+    assert.equal(await page.locator(`${modal} [name=as_expense]`).isVisible(), false);
+    await fill(page, { type: 'out', quantity: 2, room_id: r101.id });
+    await submit(page); await modalClosed(page);
+    assert.equal(Number(soap.current_stock), 21);
+    assert.equal(db.expenses.length, 1);
     await go(page, 'settings');
     assert.equal(await page.locator('#hotel-form [name=name]').isDisabled(), true);
     assert.equal(await page.locator('[data-role]').count(), 0);
-    ok('logout + staff login; staff cannot edit hotel settings/roles');
+    ok('housekeeping role: only housekeeping/stock/settings menus, redirected from income, can record stock use, no money fields');
   } catch (e) {
     console.error('✘ FAILED after step', step, '\n', e);
     await page.screenshot({ path: __dirname + '/fail.png' });
