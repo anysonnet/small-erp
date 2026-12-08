@@ -3,185 +3,76 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmallBiz ERP - Connected to Supabase</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<style>
-  .sidebar-item.active { background: #1e40af; color: white; }
-</style>
+<title>SmallBiz ERP</title>
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16'/%3E%3Cpath d='M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script type="module" src="js/app.js"></script>
 </head>
-<body class="bg-gray-50 text-gray-800">
-<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50">
-  <form id="login-form" class="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm space-y-4">
-    <div class="flex items-center gap-3 mb-2">
-      <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-hotel text-xl"></i></div>
-      <div><h1 class="font-bold text-lg">SmallBiz ERP</h1><p class="text-xs text-gray-500">Life Hotel ร่องขุ่น</p></div>
-    </div>
-    <div><label for="login-email" class="block text-sm mb-1">อีเมล</label><input id="login-email" type="email" required autocomplete="username" class="w-full border rounded-lg px-3 py-2"></div>
-    <div><label for="login-password" class="block text-sm mb-1">รหัสผ่าน</label><input id="login-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2"></div>
-    <p id="login-error" class="text-sm text-red-600 hidden"></p>
-    <button id="login-btn" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-2 font-medium">เข้าสู่ระบบ</button>
-  </form>
-</div>
-<div class="flex h-screen overflow-hidden">
-  <aside class="w-64 bg-slate-900 text-white flex flex-col">
-    <div class="p-6 border-b border-slate-700">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-          <i class="fas fa-hotel text-xl"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg">SmallBiz ERP</h1>
-          <p class="text-xs text-green-400">Supabase Connected</p>
-        </div>
+<body>
+<div id="boot" class="boot">กำลังโหลด...</div>
+
+<div id="login-screen" class="login-screen" hidden>
+  <form id="login-form" class="login-card" novalidate>
+    <div class="brand brand-dark">
+      <div class="brand-logo">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">SmallBiz ERP</div>
+        <div class="brand-sub" id="login-hotel">ระบบบริหารโรงแรม</div>
       </div>
     </div>
-    <nav class="flex-1 p-4 space-y-1">
-      <a href="#" onclick="showPage('dashboard')" class="sidebar-item active flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="dashboard"><i class="fas fa-chart-line w-5"></i> แดชบอร์ด</a>
-      <a href="#" onclick="showPage('rooms')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="rooms"><i class="fas fa-bed w-5"></i> ห้องพัก</a>
-      <a href="#" onclick="showPage('bookings')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="bookings"><i class="fas fa-calendar-check w-5"></i> การจอง</a>
-      <a href="#" onclick="showPage('customers')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="customers"><i class="fas fa-users w-5"></i> ลูกค้า</a>
-      <a href="#" onclick="showPage('housekeeping')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="housekeeping"><i class="fas fa-broom w-5"></i> แม่บ้าน</a>
-      <a href="#" onclick="showPage('inventory')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="inventory"><i class="fas fa-boxes w-5"></i> สต็อก</a>
-      <a href="#" onclick="showPage('invoices')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="invoices"><i class="fas fa-file-invoice w-5"></i> ใบแจ้งหนี้</a>
-      <a href="#" onclick="showPage('sales')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="sales"><i class="fas fa-receipt w-5"></i> รายรับ</a>
-      <a href="#" onclick="showPage('expenses')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800" data-page="expenses"><i class="fas fa-money-bill-wave w-5"></i> รายจ่าย</a>
-    </nav>
-    <div class="p-4 border-t border-slate-700 text-xs text-slate-400">
-      <p>Life Hotel ร่องขุ่น</p>
-      <p id="user-email" class="mt-1 text-slate-300 truncate"></p>
-      <button onclick="signOut()" class="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"><i class="fas fa-sign-out-alt"></i> ออกจากระบบ</button>
+    <div class="field">
+      <label for="login-email">อีเมล</label>
+      <input id="login-email" type="email" required autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="login-password">รหัสผ่าน</label>
+      <input id="login-password" type="password" required autocomplete="current-password">
+    </div>
+    <p id="login-error" class="form-error" hidden></p>
+    <button id="login-btn" type="submit" class="btn btn-primary btn-block">เข้าสู่ระบบ</button>
+    <p class="login-note">บัญชีผู้ใช้สร้างโดยผู้ดูแลระบบ</p>
+  </form>
+</div>
+
+<div id="app" class="layout" hidden>
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M10 21v-4h4v4"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">SmallBiz ERP</div>
+        <div class="brand-sub" id="hotel-name">&nbsp;</div>
+      </div>
+    </div>
+    <nav id="nav" class="nav"></nav>
+    <div class="sidebar-foot">
+      <div class="me">
+        <div class="me-name" id="me-name"></div>
+        <div class="me-role" id="me-role"></div>
+      </div>
+      <button id="logout-btn" type="button" class="btn btn-ghost-dark btn-block">ออกจากระบบ</button>
     </div>
   </aside>
-  <main class="flex-1 overflow-y-auto">
-    <header class="bg-white border-b px-8 py-4 flex justify-between items-center">
-      <h2 id="page-title" class="text-2xl font-semibold">แดชบอร์ด</h2>
-      <div class="text-sm text-gray-500" id="status">กำลังเชื่อมต่อ...</div>
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+  <main class="main">
+    <header class="topbar">
+      <button id="menu-btn" type="button" class="icon-btn menu-btn" aria-label="เมนู">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <h1 id="page-title">&nbsp;</h1>
+      <div id="page-actions" class="page-actions"></div>
     </header>
-    <div id="content" class="p-8"></div>
+    <div id="content" class="content"></div>
   </main>
 </div>
-<script>
-const SUPABASE_URL = 'https://yvvbmgdtjdagcfvlcqbi.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_dIBPrFvdwRA3IzcJzIZEpQ_AngdAtoh';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-async function showPage(page) {
-  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
-  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
-  const titles = { dashboard: 'แดชบอร์ด', rooms: 'ห้องพัก', bookings: 'การจอง', customers: 'ลูกค้า', housekeeping: 'งานแม่บ้าน', inventory: 'สต็อกสินค้า', invoices: 'ใบแจ้งหนี้', sales: 'รายรับ', expenses: 'รายจ่าย' };
-  document.getElementById('page-title').textContent = titles[page] || page;
-  const content = document.getElementById('content');
-  content.innerHTML = '<div class="text-center py-12 text-gray-400">กำลังโหลด...</div>';
-  try {
-    if (page === 'dashboard') await renderDashboard(content);
-    else if (page === 'rooms') await renderRooms(content);
-    else if (page === 'bookings') await renderBookings(content);
-    else if (page === 'customers') await renderCustomers(content);
-    else if (page === 'housekeeping') await renderHousekeeping(content);
-    else if (page === 'inventory') await renderInventory(content);
-    else if (page === 'invoices') await renderInvoices(content);
-    else if (page === 'sales') await renderSales(content);
-    else if (page === 'expenses') await renderExpenses(content);
-    document.getElementById('status').textContent = 'เชื่อมต่อ Supabase สำเร็จ';
-    document.getElementById('status').className = 'text-sm text-green-600';
-  } catch (err) {
-    content.innerHTML = `<div class="bg-red-50 border border-red-200 text-red-700 p-4 rounded-lg">เกิดข้อผิดพลาด: ${err.message}</div>`;
-  }
-}
-
-async function renderDashboard(c) {
-  const [{ count: roomCount }, { count: bookingCount }, { data: rooms }] = await Promise.all([
-    db.from('rooms').select('*', { count: 'exact', head: true }),
-    db.from('bookings').select('*', { count: 'exact', head: true }),
-    db.from('rooms').select('status')
-  ]);
-  const occupied = rooms?.filter(r => r.status === 'occupied').length || 0;
-  const occ = rooms?.length ? Math.round((occupied / rooms.length) * 100) : 0;
-  c.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border"><p class="text-sm text-gray-500">จำนวนห้อง</p><p class="text-3xl font-bold">${roomCount || 0}</p></div><div class="bg-white p-6 rounded-xl shadow-sm border"><p class="text-sm text-gray-500">การจองทั้งหมด</p><p class="text-3xl font-bold">${bookingCount || 0}</p></div><div class="bg-white p-6 rounded-xl shadow-sm border"><p class="text-sm text-gray-500">อัตราเข้าพัก</p><p class="text-3xl font-bold text-blue-600">${occ}%</p></div></div><p class="mt-6 text-sm text-gray-500">ข้อมูลดึงจาก Supabase แบบเรียลไทม์</p>`;
-}
-
-async function renderRooms(c) {
-  const { data, error } = await db.from('rooms').select('*').order('name');
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">ชื่อห้อง</th><th class="text-left px-6 py-3">ประเภท</th><th class="text-left px-6 py-3">ราคา</th><th class="text-left px-6 py-3">สถานะ</th></tr></thead><tbody>${(data || []).map(r => `<tr class="border-t"><td class="px-6 py-4">${r.name}</td><td class="px-6 py-4">${r.type || '-'}</td><td class="px-6 py-4">฿${Number(r.price_per_night).toLocaleString()}</td><td class="px-6 py-4"><span class="px-2 py-1 text-xs rounded-full ${r.status === 'available' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${r.status}</span></td></tr>`).join('') || '<tr><td colspan="4" class="px-6 py-8 text-center text-gray-400">ยังไม่มีห้อง</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderBookings(c) {
-  const { data, error } = await db.from('bookings').select('*, customers(name), rooms(name)').order('created_at', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">ลูกค้า</th><th class="text-left px-6 py-3">ห้อง</th><th class="text-left px-6 py-3">เช็คอิน</th><th class="text-left px-6 py-3">เช็คเอาท์</th><th class="text-left px-6 py-3">สถานะ</th></tr></thead><tbody>${(data || []).map(b => `<tr class="border-t"><td class="px-6 py-4">${b.customers?.name || '-'}</td><td class="px-6 py-4">${b.rooms?.name || '-'}</td><td class="px-6 py-4">${b.check_in}</td><td class="px-6 py-4">${b.check_out}</td><td class="px-6 py-4">${b.status}</td></tr>`).join('') || '<tr><td colspan="5" class="px-6 py-8 text-center text-gray-400">ยังไม่มีการจอง</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderCustomers(c) {
-  const { data, error } = await db.from('customers').select('*').order('created_at', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${(data || []).map(cust => `<div class="bg-white rounded-xl shadow-sm border p-5"><h4 class="font-semibold">${cust.name}</h4><p class="text-sm text-gray-500 mt-1">${cust.phone || '-'}</p><p class="text-sm text-gray-500">${cust.email || '-'}</p></div>`).join('') || '<p class="col-span-full text-center text-gray-400">ยังไม่มีลูกค้า</p>'}</div>`;
-}
-
-async function renderHousekeeping(c) {
-  const { data, error } = await db.from('housekeeping').select('*, rooms(name)').order('created_at', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">ห้อง</th><th class="text-left px-6 py-3">สถานะ</th><th class="text-left px-6 py-3">หมายเหตุ</th></tr></thead><tbody>${(data || []).map(h => `<tr class="border-t"><td class="px-6 py-4">${h.rooms?.name || '-'}</td><td class="px-6 py-4">${h.status}</td><td class="px-6 py-4">${h.notes || '-'}</td></tr>`).join('') || '<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400">ยังไม่มีข้อมูลแม่บ้าน</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderInventory(c) {
-  const { data, error } = await db.from('inventory_items').select('*').order('name');
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">ชื่อสินค้า</th><th class="text-left px-6 py-3">หมวด</th><th class="text-left px-6 py-3">คงเหลือ</th><th class="text-left px-6 py-3">จุดสั่งซื้อ</th></tr></thead><tbody>${(data || []).map(i => `<tr class="border-t"><td class="px-6 py-4">${i.name}</td><td class="px-6 py-4">${i.category || '-'}</td><td class="px-6 py-4 font-medium ${Number(i.current_stock) <= Number(i.min_stock) ? 'text-red-600' : 'text-green-600'}">${i.current_stock}</td><td class="px-6 py-4">${i.min_stock}</td></tr>`).join('') || '<tr><td colspan="4" class="px-6 py-8 text-center text-gray-400">ยังไม่มีสินค้า</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderInvoices(c) {
-  const { data, error } = await db.from('invoices').select('*, customers(name)').order('created_at', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">เลขที่</th><th class="text-left px-6 py-3">ลูกค้า</th><th class="text-left px-6 py-3">ยอดรวม</th><th class="text-left px-6 py-3">สถานะ</th></tr></thead><tbody>${(data || []).map(inv => `<tr class="border-t"><td class="px-6 py-4 font-medium">${inv.invoice_number}</td><td class="px-6 py-4">${inv.customers?.name || '-'}</td><td class="px-6 py-4">฿${Number(inv.total_amount).toLocaleString()}</td><td class="px-6 py-4">${inv.status}</td></tr>`).join('') || '<tr><td colspan="4" class="px-6 py-8 text-center text-gray-400">ยังไม่มีใบแจ้งหนี้</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderSales(c) {
-  const { data, error } = await db.from('sales').select('*').order('date', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">วันที่</th><th class="text-left px-6 py-3">รายการ</th><th class="text-left px-6 py-3">จำนวนเงิน</th></tr></thead><tbody>${(data || []).map(s => `<tr class="border-t"><td class="px-6 py-4">${s.date}</td><td class="px-6 py-4">${s.description}</td><td class="px-6 py-4 text-green-600">฿${Number(s.amount).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400">ยังไม่มีรายรับ</td></tr>'}</tbody></table></div>`;
-}
-
-async function renderExpenses(c) {
-  const { data, error } = await db.from('expenses').select('*').order('date', { ascending: false });
-  if (error) throw error;
-  c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">วันที่</th><th class="text-left px-6 py-3">รายการ</th><th class="text-left px-6 py-3">จำนวนเงิน</th></tr></thead><tbody>${(data || []).map(e => `<tr class="border-t"><td class="px-6 py-4">${e.date}</td><td class="px-6 py-4">${e.description}</td><td class="px-6 py-4 text-red-600">฿${Number(e.amount).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400">ยังไม่มีรายจ่าย</td></tr>'}</tbody></table></div>`;
-}
-
-function showApp(session) {
-  const loggedIn = !!session;
-  document.getElementById('login-screen').classList.toggle('hidden', loggedIn);
-  document.getElementById('user-email').textContent = loggedIn ? session.user.email : '';
-  if (loggedIn) showPage('dashboard');
-}
-
-document.getElementById('login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('login-btn');
-  const errEl = document.getElementById('login-error');
-  btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...'; errEl.classList.add('hidden');
-  const { error } = await db.auth.signInWithPassword({
-    email: document.getElementById('login-email').value.trim(),
-    password: document.getElementById('login-password').value
-  });
-  btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
-  if (error) { errEl.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message; errEl.classList.remove('hidden'); }
-});
-
-async function signOut() {
-  await db.auth.signOut();
-}
-
-let currentUserId = null;
-db.auth.onAuthStateChange((_event, session) => {
-  const uid = session?.user?.id || null;
-  if (uid === currentUserId) return;
-  currentUserId = uid;
-  if (!session) document.getElementById('content').innerHTML = '';
-  showApp(session);
-});
-</script>
+<div id="modals"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="print-root"></div>
 </body>
 </html>
