@@ -74,17 +74,28 @@ const SUPABASE_KEY = 'sb_publishable_dIBPrFvdwRA3IzcJzIZEpQ_AngdAtoh';
 2. **ปิด Deployment Protection บน Vercel** (ถ้าต้องการใช้ Vercel)
    - Settings → Deployment Protection
 
-3. **เพิ่มฟีเจอร์**
+3. **สร้างผู้ใช้สำหรับล็อกอิน** (ตอนนี้ยังไม่มีผู้ใช้เลย)
+   - Supabase Dashboard → Authentication → Users → Add user (ติ๊ก Auto Confirm)
+   - ปิดการสมัครเอง: Authentication → Sign In / Providers → ปิด "Allow new users to sign up"
+     (ถ้าเปิดไว้ ใครก็สมัครผ่าน API แล้วเห็นข้อมูลทั้งหมดได้)
+
+4. **เพิ่มฟีเจอร์**
    - ฟอร์มเพิ่ม/แก้ไขข้อมูล (CRUD)
-   - ระบบล็อกอิน (Supabase Auth)
    - รายงานสรุป / Export Excel
    - แจ้งเตือนสต็อกต่ำ
 
-4. **ความปลอดภัย**
+5. **ความปลอดภัย**
    - ปรับ RLS Policy ให้ละเอียดกว่านี้
    - ไม่ควรเปิด Publishable key ในโค้ดสาธารณะระยะยาว (ใช้ Environment Variable)
 
 ---
+
+## ระบบล็อกอิน
+
+- หน้าเว็บต้องล็อกอินด้วยอีเมล/รหัสผ่าน (Supabase Auth) ก่อนเห็นข้อมูล
+- RLS อนุญาตเฉพาะ `authenticated` — ถ้าไม่ล็อกอินจะเห็นตารางว่าง
+- ไม่มีปุ่มสมัครสมาชิกในหน้าเว็บ ผู้ดูแลต้องสร้างผู้ใช้เองใน Dashboard
+- Supabase client ในโค้ดชื่อ `db` (ห้ามใช้ชื่อ `supabase` เพราะชนกับตัวแปร global ของไลบรารี)
 
 ## วิธี Deploy ใหม่
 

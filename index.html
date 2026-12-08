@@ -12,6 +12,18 @@
 </style>
 </head>
 <body class="bg-gray-50 text-gray-800">
+<div id="login-screen" class="fixed inset-0 bg-slate-900 flex items-center justify-center z-50">
+  <form id="login-form" class="bg-white rounded-xl shadow-lg p-8 w-full max-w-sm space-y-4">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center text-white"><i class="fas fa-hotel text-xl"></i></div>
+      <div><h1 class="font-bold text-lg">SmallBiz ERP</h1><p class="text-xs text-gray-500">Life Hotel ร่องขุ่น</p></div>
+    </div>
+    <div><label for="login-email" class="block text-sm mb-1">อีเมล</label><input id="login-email" type="email" required autocomplete="username" class="w-full border rounded-lg px-3 py-2"></div>
+    <div><label for="login-password" class="block text-sm mb-1">รหัสผ่าน</label><input id="login-password" type="password" required autocomplete="current-password" class="w-full border rounded-lg px-3 py-2"></div>
+    <p id="login-error" class="text-sm text-red-600 hidden"></p>
+    <button id="login-btn" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg py-2 font-medium">เข้าสู่ระบบ</button>
+  </form>
+</div>
 <div class="flex h-screen overflow-hidden">
   <aside class="w-64 bg-slate-900 text-white flex flex-col">
     <div class="p-6 border-b border-slate-700">
@@ -38,7 +50,8 @@
     </nav>
     <div class="p-4 border-t border-slate-700 text-xs text-slate-400">
       <p>Life Hotel ร่องขุ่น</p>
-      <p class="mt-1 text-green-400">Connected to Supabase</p>
+      <p id="user-email" class="mt-1 text-slate-300 truncate"></p>
+      <button onclick="signOut()" class="mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"><i class="fas fa-sign-out-alt"></i> ออกจากระบบ</button>
     </div>
   </aside>
   <main class="flex-1 overflow-y-auto">
@@ -137,7 +150,38 @@ async function renderExpenses(c) {
   c.innerHTML = `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><table class="w-full"><thead class="bg-gray-50"><tr><th class="text-left px-6 py-3">วันที่</th><th class="text-left px-6 py-3">รายการ</th><th class="text-left px-6 py-3">จำนวนเงิน</th></tr></thead><tbody>${(data || []).map(e => `<tr class="border-t"><td class="px-6 py-4">${e.date}</td><td class="px-6 py-4">${e.description}</td><td class="px-6 py-4 text-red-600">฿${Number(e.amount).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="3" class="px-6 py-8 text-center text-gray-400">ยังไม่มีรายจ่าย</td></tr>'}</tbody></table></div>`;
 }
 
-showPage('dashboard');
+function showApp(session) {
+  const loggedIn = !!session;
+  document.getElementById('login-screen').classList.toggle('hidden', loggedIn);
+  document.getElementById('user-email').textContent = loggedIn ? session.user.email : '';
+  if (loggedIn) showPage('dashboard');
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+  btn.disabled = true; btn.textContent = 'กำลังเข้าสู่ระบบ...'; errEl.classList.add('hidden');
+  const { error } = await db.auth.signInWithPassword({
+    email: document.getElementById('login-email').value.trim(),
+    password: document.getElementById('login-password').value
+  });
+  btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ';
+  if (error) { errEl.textContent = 'เข้าสู่ระบบไม่สำเร็จ: ' + error.message; errEl.classList.remove('hidden'); }
+});
+
+async function signOut() {
+  await db.auth.signOut();
+}
+
+let currentUserId = null;
+db.auth.onAuthStateChange((_event, session) => {
+  const uid = session?.user?.id || null;
+  if (uid === currentUserId) return;
+  currentUserId = uid;
+  if (!session) document.getElementById('content').innerHTML = '';
+  showApp(session);
+});
 </script>
 </body>
 </html>
